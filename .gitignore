@@ -1,13 +1,6 @@
-# Python-generated files
 __pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
-
-# Virtual environments
-.venv
-
-# SQLite database (generated data, not source)
-*.db
+.venv/
+# local data files from the KV-store experiments
+src/bitly/append
+src/bitly/bitly
+src/bitly/*.jsonl
