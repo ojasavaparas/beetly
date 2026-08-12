@@ -1,20 +1,14 @@
-import sqlite3, hashlib
-
-conn = sqlite3.connect("bitly.db", check_same_thread=False)
-cur = conn.cursor()
+import hashlib, psycopg
 
 DOMAIN = "https://beetly.com/"
 
 ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 class Bitly:
-    def __init__(self):
-        self.short_url = None
-        self.long_url = None
-        self.user = None
 
     def createDBTable(self):
-        cur.execute(" CREATE TABLE IF NOT EXISTS urls (urlid INTEGER PRIMARY KEY, shortURL varchar,longURL varchar) ")
+        with psycopg.connect("dbname=beetly") as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS urls ( urlid    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, shorturl TEXT UNIQUE, longurl  TEXT NOT NULL)")
 
     def to_base62hash(self, num:int)-> str:
         if num == 0:
@@ -40,20 +34,26 @@ class Bitly:
 
     def getLongUrl(self, shortUrl):
         code = shortUrl.split("/")[-1]
-        cur.execute("SELECT longURL FROM urls WHERE shortURL = ?",(code,))
-        validUrl  = cur.fetchone()
+        with psycopg.connect("dbname=beetly") as conn:
+            validUrl = conn.execute("SELECT longURL FROM urls WHERE shortURL = %s",(code,)).fetchone()
         if validUrl is None:
             return None
         return validUrl[0]
 
     def writetoDB(self, shortURL, longURL):
         self.createDBTable()
-        cur.execute("INSERT INTO urls (shortURL, longURL) VALUES (?, ?)", (shortURL, longURL))
-        conn.commit()
+        with psycopg.connect("dbname=beetly") as conn:
+            result = conn.execute(
+                "INSERT INTO urls (shortURL, longURL) VALUES (%s, %s) ON CONFLICT (shorturl) DO NOTHING",
+                (shortURL, longURL),
+            )
+        if result.rowcount == 0:
+          existing = self.getLongUrl(shortURL)
+          if existing != longURL:
+              raise Exception(f"collision on {shortURL}: maps to {existing!r}, refused {longURL!r}")
     
 if __name__ == "__main__":
     b = Bitly()
     code = b.userPost("https://example.com")
     print(code)
     print(b.getLongUrl(code))
-    conn.close()

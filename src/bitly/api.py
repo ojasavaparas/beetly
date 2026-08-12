@@ -21,5 +21,5 @@ def resolve(code):
         return jsonify({"error": "not found"}), 404
     return redirect(long_url)
 
-if __name__ == "__main__":
+if __name__ == "__main__":          
     app.run(port=8000)
